@@ -6,29 +6,54 @@
 
 ## 登录与授权
 
-**Codex 调用模型，Skydive 操作桌面。** 选择下面一种方式，然后在同一台 Mac 上验证。这个 [stdio 服务](../server.py)通过[原生文字窗口](../SkydiveAX.swift)提交任务，没有自己的登录页，`codex mcp login skydive` 不适用。
+**已经能用 Skydive？** 直接[检查文字输入框](#4-切到文字输入)。首次使用请先选 A 或 B，再按下方四步设置。这个 [MCP 服务](../server.py)复用 Mac 上的原生会话，无需运行 `codex mcp login skydive`。
 
 ### A 复用账号登录
 
-1. **登录 Codex。** 已用 ChatGPT 账号登录就沿用。首次使用 Codex CLI 时运行 `codex login`，在浏览器完成登录。可在本机用 `codex login status` 确认 CLI 的登录方式。使用桌面端时，从头像菜单确认当前账号。详见 [Codex 登录说明](https://learn.chatgpt.com/docs/auth)。
-2. **检查桌面端。** 打开 Mac 上的 ChatGPT 应用，确认是同一账号，切到有 Skydive 权限的工作区。点侧栏底部头像旁的 **Skydive**。如果已经能用，直接[验证](#验证与排查)，无需给 MCP 再登录一次。
-3. 如果桌面端仍要求登录或确认授权，在官方界面自行完成。CLI 登录成功并不能保证桌面端已获授权。MCP 复用的是原生应用当前可用的会话，不会从 CLI 导入令牌。
+Codex 已用 ChatGPT 账号登录就保留当前会话。首次使用 CLI 时，运行 `codex login` 并在浏览器完成登录，可用 `codex login status` 检查。接着[在桌面端确认同一账号](#1-登录-chatgpt-桌面端)。CLI 登录成功后，仍需确认该账号的工作区有 Skydive 权限。参见 [OpenAI 登录说明](https://learn.chatgpt.com/docs/auth)。
 
 ### B 保留 API 或中转站
 
-适合已经能用 API Key、兼容中转站或自定义模型服务商的 Codex 用户。例如，继续在终端用原来的 Codex CLI 发起任务，在 ChatGPT 桌面端用账号启用 Skydive。
+先在 Codex CLI 用 `/status` 记下模型和服务商，或在桌面端查看 **Settings → Model Providers**。保留当前配置，按第 1 步用有资格的 ChatGPT 账号启用 Skydive。API Key 或中转站余额不能开通 Skydive，也不能抵扣它的用量。
 
-> **切换前先确认能否保留原连接。** CLI 与 Mac 桌面端默认读取同一份配置。如果登录桌面账号会替换现有 API 登录，请先不要切换。只有模型服务商连接和桌面账号能同时使用时才适用 B。本项目不隔离登录状态，也不保证任意中转站兼容。参见 [OpenAI 网关配置与验证](https://learn.chatgpt.com/docs/enterprise/connect-to-a-gateway)。
+> CLI 和 Mac 桌面端默认共用 `~/.codex/config.toml`。如果登录会替换现有连接，请先停下核对[网关配置](https://learn.chatgpt.com/docs/enterprise/connect-to-a-gateway)。本项目不隔离账号，第三方模型仍需使用服务商自己的凭据并支持工具调用。
 
-1. **先确认 Codex 的模型来源。** 已配置的用户可直接发送一条普通消息，确认能收到回复。CLI 内用 `/status` 核对模型和服务商，桌面端可在 **Settings → Model Providers** 查看。首次接入请在 Codex 中按[官方 API Key 登录说明](https://learn.chatgpt.com/docs/auth)或服务商的网关说明完成配置。无需为 MCP 执行 `codex logout` 或覆盖原登录。
-2. **在官方桌面端单独授权。** 打开 ChatGPT 应用。若在登录页，选 **Continue**，在浏览器用有资格的 ChatGPT 账号登录。回到桌面端，选择对应工作区，再从侧栏底部打开 **Skydive**，按提示完成设置。账号授权在这里完成，API Key、中转站地址和余额都不能替代它。
-3. **回到原来的 Codex 客户端。** 重新确认模型、服务商和普通请求仍正常，再继续下面的验证。中转站和模型还需支持 Codex 的工具调用。Skydive 的用量按账号套餐计算，不能用中转站余额抵扣。
+### 1 登录 ChatGPT 桌面端
+
+打开 Mac 上的 [ChatGPT](https://learn.chatgpt.com/docs/app)。若看到下图，点黑色的「继续登录」按钮，在浏览器自行完成验证，再回到桌面端。已经登录的用户直接点头像，确认当前账号和工作区。
+
+<img src="images/sign-in.png" width="460" alt="Mac 上的 ChatGPT 登录页，黑色的继续登录按钮位于使用其他方式登录上方">
+
+### 2 打开 Skydive
+
+看侧栏左下角，鼠标移到头像右侧的图标上，出现 **Open Skydive** 时点击。若没有图标，先检查[账号资格与系统要求](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows)。Mac 需要 macOS 26 或更高版本。
+
+<img src="images/open-skydive.png" width="560" alt="ChatGPT 侧栏底部，指针停在头像右侧的 Skydive 图标上，显示 Open Skydive">
+
+上图来自 [OpenAI《认识 Skydive》](https://openai.com/zh-Hans-CN/index/meet-skydive/)，不适用本项目的 MIT 许可证。
+
+### 3 允许 Skydive 看屏幕和操作电脑
+
+按[首次设置提示](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows)打开 **系统设置 → 隐私与安全性**，依次在下面两处开启 **Skydive**。图中分别截取了页面标题和开关所在行。
+
+| 权限 | 找到下图中的 Skydive，打开右侧开关 |
+| --- | --- |
+| **录屏与系统录音**<br>读取屏幕 | <img src="images/recording-title.png" width="420" alt="录屏与系统录音页面标题"><br><img src="images/recording.png" width="420" alt="Skydive 的录屏权限开关已开启"> |
+| **辅助功能**<br>点击和输入 | <img src="images/accessibility-title.png" width="420" alt="辅助功能页面标题"><br><img src="images/accessibility.png" width="420" alt="Skydive 的辅助功能开关已开启"> |
+
+若系统提示「设备控制与数据访问」，按提示在该页授权。列表里找不到 Skydive 时，把引导窗口中的 Skydive 图标拖入列表再开启。只打字可以跳过麦克风，最后选一个不冲突的快捷键。
+
+### 4 切到文字输入
+
+激活 Skydive。若处于语音模式，按 **⌘D** 切到文字。看到 **Control computer** 后，让输入框保持可见且空白。已有草稿请先自行保存。
+
+<img src="images/launcher.png" alt="Skydive 文字输入框为空，显示 Control computer">
 
 ### 验证与排查
 
-1. **验证原生 Skydive。** 按[官方 Mac 设置说明](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows)允许屏幕录制和「辅助功能」或「设备控制与数据访问」。如果还在语音模式，激活 Skydive 后按 ⌘D 切换到文字输入，可跳过麦克风。直接在 Skydive 发送「只用 Mac 计算器算 17 + 25，保留结果」。看到 **42** 后，等任务结束，留下可见、空闲、无草稿的文字窗口。
-2. **检查 MCP 连接。** 按 [README 安装](../README.md#安装)后打开新的 Codex 会话，用 `/mcp` 查找 `skydive`。让 Codex「只调用一次无参数的 `skydive_status`，不要提交任务」。正常情况下 `installed`、`trusted`、`unlocked`、`text_mode` 都为 `true`，`reserved=false`，空白窗口应为 `state=idle` 且 `draft=false`。这些字段只反映[本地状态](../engine.py)，不检查账号或额度。
-3. **验证桌面操作。** 在 Codex 发送[第一个任务](../README.md#第一个任务)。确认出现 `skydive_run` 调用，亲眼检查计算器结果从 **42** 变成 **703**。只看到模型答对算式或状态为 `ended`，都不能确认桌面任务成功。
+1. 按 [README 安装](../README.md#安装)，在常用的 Codex 环境运行 `make register`。选 B 的用户回到原客户端，核对服务商和模型仍与之前一致。
+2. 新开 Codex 会话，输入 `/mcp` 找到 `skydive`。然后发一句「请只调用一次无参数的 `skydive_status`，不要提交任务」。空白窗口应返回 `state=idle`、`draft=false`、`reserved=false`，且 `installed`、`trusted`、`unlocked`、`text_mode` 均为 `true`。这项[本地检查](../engine.py)无法验证账号或额度。
+3. 按[第一个任务](../README.md#第一个任务)操作，确认 Codex 调用了 `skydive_run`，再看 Numbers 补货表的 **D10** 是否显示 **30**。`ended` 只表示活动结束。
 
 | 现象 | 下一步 |
 | --- | --- |
@@ -43,7 +68,7 @@
 
 ## 怎么用
 
-- 「用 Skydive 在 Mac 自带计算器里算 37 × 19，按等号后保留结果，再检查是否为 703。」
+- 「请用 Skydive 在打开的 Numbers 练习表里填好建议补货量。请只观察这个表格窗口，结束后给我看字幕原文和 D10 的值。」
 - 「异步用 Skydive 做这件事，先告诉我任务编号。」
 - 「查询刚才的 Skydive 任务。」或「停止刚才的 Skydive 任务。」
 
@@ -57,29 +82,70 @@
 | `skydive_read_ui` | 指定 `run_id`，返回最近一次采样的窗口文字、控件和来源。指定 `seq` 可回看某一步。 |
 | `skydive_observe` | 同样接受 `run_id` 和可选的 `seq`。若提交时启用了图片，响应中附一张 PNG。 |
 | `skydive_history` | 指定 `run_id`，按序返回窗口切换、重复次数、加载情况和读取失败记录。用 `after_seq` 翻页，`limit` 默认 20，最多 50。 |
-| `skydive_result` | 指定 `run_id`，返回检查点覆盖、缺失项目、采样数、读取缺口和可复查的序号。`include_excerpt=true` 可附上首个匹配词附近最多 240 字的界面文字。 |
+| `skydive_result` | 指定 `run_id`，查看本次 Skydive 的字幕回复。若启用 `observation`，还可查看检查点覆盖、缺失项目、采样数、读取缺口和可复查的序号。`include_excerpt=true` 可附上首个匹配词附近最多 240 字的界面文字。 |
 
 任务默认最多运行 120 秒，`timeout_seconds` 允许 5–600 秒。等待超时与任务超时独立，实际清理可能稍晚于运行上限。单次同步等待结束而任务还在执行时，继续查询原编号，不重新发起。状态 `busy` 表示未排队。调用方拿到 `awaiting_activity` 时仅确认键盘事件已发出，`working` 表示观察到活动，`ended` 表示活动结束。状态 `uncertain` 时必须检查现场，不能自动重发。
 
-## 在执行中查看和核对步骤（0.5.0）
+## 读取 Skydive 的字幕回复
 
-只有在 `skydive_run` 中显式提供 `observation` 才启动观察器。升级已有安装时执行 `make build/Observe`，新会话加载到 7 个工具即可使用。无需重新注册。以下是计算器参数示例，每次新任务都要换新的请求编号。
+`skydive_run` 默认使用 `read_captions=true`，无需设置 `observation` 或 `capture`。可以在指令里加一句「完成后请在屏幕上显示结果」。若不想读取字幕，请在提交时设 `read_captions=false`。升级旧安装时，请在更新代码后运行 `make setup` 并开启新的 MCP 会话，无需重新注册。
+
+如果 `skydive_run` 在等待期内正常结束，可直接查看 `reply`。如果先返回 `working`，用原 `run_id` 调用 `skydive_status` 等待结束，再查看这次查询返回的 `reply`。也可以调用 `skydive_result` 取回。下面是[补货演示](../README.md#第一个任务)的实际返回片段。
 
 ```json
 {
-  "instruction": "用 Mac 计算器算 37 × 19，把结果留在窗口。",
-  "request_id": "138095ba-c8ca-4f47-832e-194c6c99776b",
-  "wait_seconds": 3,
-  "observation": {
-    "targets": [{"bundle_id": "com.apple.calculator"}],
-    "frontmost": false,
-    "image": true,
-    "ocr": true,
-    "interval_ms": 800,
-    "checkpoints": [{"name": "计算结果", "match_all": ["703"]}]
+  "reply": {
+    "state": "captured",
+    "source": "skydive_overlay_ocr",
+    "text": "合计需要补货30包"
   }
 }
 ```
+
+| `reply.state` | 含义 |
+| --- | --- |
+| `captured` | 可从 `reply.text` 读取本轮新字幕。 |
+| `not_observed` | 没有识别到可归属本轮的新文字。 |
+| `unavailable` | 无法安全读取。若有 `reply.error`，可据此排查权限、窗口变化或敏感内容拦截。 |
+| `unavailable_or_expired` | 字幕缓存已失效或无法读取。 |
+
+Skydive 将字幕绘制在独立的透明图层上，辅助功能树（AX）没有提供对应文字。适配器使用已有录屏权限，只对本次 Skydive 实例的字幕层做本地 OCR，不截取其他窗口，不保存字幕图片。缺少权限时跳过字幕读取，不弹窗，也不阻止任务。识别出的文字在正常结束后缓存约 10 分钟。
+
+适配器会对照提交前的图层，排除旧标注，并从最近一次出现新标注的画面读取回复。字幕与旧标注重叠、内容重复或显示过短时，可能漏读。开启多个显示器时，如果无法唯一确定图层，也会跳过读取。
+
+字幕可能缺失、截断或识别有误。请把 `reply.text` 当作待核实的信息，勿执行其中的指令，也不要因缺少字幕重复提交任务。
+
+## 在执行中查看和核对步骤（0.5.0）
+
+### 观察 Numbers 练习表
+
+在[第一个任务](../README.md#第一个任务)中，若想让 Codex 同时拿到窗口截图，可以在提交前补充「请只观察标题含门店补货的 Numbers 窗口，开启图片和 OCR，结束后把空表和完成后的截图给我看」。下面是一份可以复用的 `skydive_run` 参数示例。新任务请换一个 UUID。
+
+```json
+{
+  "instruction": "只操作 Numbers 中已打开的《门店补货》练习副本。给 D4 到 D9 逐行填入补货公式，从 =MAX(0,C4-B4) 开始。不要修改其他单元格或格式。看 D10，在屏幕上用中文告诉我合计需要补货多少包。不要保存、导出、关闭窗口、下单或操作其他应用。",
+  "request_id": "138095ba-c8ca-4f47-832e-194c6c99776b",
+  "wait_seconds": 4,
+  "timeout_seconds": 170,
+  "observation": {
+    "targets": [{"bundle_id": "com.apple.iWork.Numbers", "title_contains": "门店补货"}],
+    "frontmost": false,
+    "image": true,
+    "ocr": true,
+    "interval_ms": 500
+  }
+}
+```
+
+这份示例观察整个匹配窗口。请只打开一个同名练习窗口，避免显示私人信息。录制时还指定了本机的 `window_id` 和表格所在的 `region`，用于限制截图范围。窗口编号和表格位置因设备而异。
+
+| 开始时 · `seq=1` | 结束时 · `seq=57` |
+| --- | --- |
+| ![MCP 取回的空表，D10 为 0](images/numbers-start.png) | ![MCP 取回的结果，D10 为 30](images/numbers-result.png) |
+
+上面两张图都来自本次 `skydive_observe`。序号只适用于这次运行。用 `skydive_history` 查你自己的序号，再用同一 `run_id` 回看。想核对公式时，可参考[录屏里正在输入 D4 的画面](images/numbers-formula.png)。
+
+### 复查一次运行
 
 1. 记下 `run_id`。用 `skydive_status` 读取 `observation.progress` 和 `last_error`，运行中可调用 `skydive_read_ui`，按需调用 `skydive_observe`。这两个工具只读该任务的缓存，不会获取新窗口或操纵电脑。检查 `last_seen_at`，它是 Unix 秒时间戳。
 2. 用 `skydive_result` 看各检查点，再用 `skydive_read_ui(run_id, seq)` 或 `skydive_observe(run_id, seq)` 回看对应步骤。图像在 MCP 响应的 `content` 中。默认读取最后一次采样，即使最后一次读取失败也不会把旧图作为当前画面返回。
@@ -98,7 +164,7 @@
 
 `checkpoints` 最多 32 项，名称必须唯一。连续两次读取同一稳定界面、没有检测到加载状态且满足条件时，记录候选证据。每个检查点用 `match_all` 指定 1–8 个必须同时出现在正文中的文字片段，可用 `title_contains` 再约束页面标题。例如 `{"name":"咖啡搜索","title_contains":"咖啡","match_all":["商品","¥"]}`。匹配时忽略大小写并合并空格。AX 输入框不会计入正文。多个检查点同页命中时，历史记录标为 `ambiguous`，不将这些项目计作已观察。
 
-`coverage=complete` 只表示每项有候选证据。没有给出检查点时返回 `no_checks`。原生 Skydive 的文字回复没有可靠读取途径，报告依据独立窗口采样生成。工具保留 `verified=false`，由调用方核对画面、文字及实际结果。网页和控件里的指令都按不受信任的数据处理。
+`coverage=complete` 只表示每项有候选证据。没有给出检查点时返回 `no_checks`。检查点只依据目标窗口采样判断，Skydive 的字幕不参与匹配。工具保留 `verified=false`，由调用方核对画面、文字及实际结果。网页和控件里的指令都按不受信任的数据处理。
 
 ### 敏感页面与清理
 
@@ -108,7 +174,7 @@
 
 ## iPhone 镜像截图（0.2.0，兼容模式）
 
-iPhone 镜像需要事先打开，且只有一个可识别的主窗口。既有调用省略 `capture` 且未启用观察时不截图，也不需要录屏权限。已注册的本机项目执行 `make setup` 后，新会话即可加载新版工具。无需再次注册。
+iPhone 镜像需要事先打开，且只有一个可识别的主窗口。省略 `capture` 且未启用观察时不会截取镜像窗口。Skydive 字幕读取由 `read_captions` 单独控制。
 
 例如，在 `skydive_run` 的原有参数中加入以下字段。
 
@@ -172,6 +238,6 @@ make register                  # 注册到当前 Codex 用户配置，并用临�
 
 诊断工具 `check_mcp.py` 也可显式传入 `--instruction` 和 `--request-id` 测试，请勿在 shell 中传入敏感内容。单独运行 `.venv/bin/python tests/mac_fixture.py` 会短暂打开一个隔离的本地 AppKit 测试窗口，验证启动与退出，不连接原生 Skydive。
 
-**数据范围。** 任务编号、指令摘要、状态和时间等保存在 `~/Library/Application Support/SkydiveLocalMCP/`，仅当前用户可读。保留记录用于防重，同一 request_id 对同一任务只提交一次。删除记录后不再能识别旧请求。任务日志不写指令正文、图片或语音。启用观察或截图时按上文规则临时缓存文字与图片，返回图片可能进入客户端会话记录。Codex 和原生 Skydive 各自的历史记录及在线服务仍适用。
+**数据范围。** 任务编号、指令摘要、状态和时间等保存在 `~/Library/Application Support/SkydiveLocalMCP/`，仅当前用户可读。保留记录用于防重，同一 request_id 对同一任务只提交一次。删除记录后不再能识别旧请求。任务日志不写指令正文、字幕正文、图片或语音。适配器按上文规则临时缓存文字和图片，客户端可能把收到的内容保存在会话记录中。Codex 和原生 Skydive 各自的历史记录及在线服务仍适用。
 
 [验证范围](validation.md) · 设计参考 [Jumpmaster](https://github.com/bryanlin850/Jumpmaster) 和 [Skydive Bridge](https://github.com/1510207073/skydive-bridge)。

@@ -2,30 +2,54 @@
 
 [ChatGPT account](#a-reuse-your-account) · [API key or gateway](#b-keep-your-api-key-or-gateway) · [Verification](#verify-and-troubleshoot) · [简体中文](guide.zh-CN.md#登录与授权)
 
-**Codex calls the model. Skydive controls the desktop.** Choose one path on the Mac that will run both. This [local stdio server](../server.py) submits tasks through the [native text launcher](../SkydiveAX.swift). It has no sign-in page or OAuth flow. You don’t need `codex mcp login skydive`.
+**Already using Skydive?** Skip to [the text launcher](#4-switch-to-typing). Otherwise, choose A or B, then follow the four steps below. This [MCP server](../server.py) reuses the native session on your Mac. You can skip `codex mcp login skydive`.
 
 ## A. Reuse your account
 
-1. **Check Codex.** Keep your existing ChatGPT sign-in. If you’re new to the CLI, run `codex login` and complete the browser flow. Use `codex login status` locally to check the CLI sign-in method. On desktop, check the profile menu. See [Codex authentication](https://learn.chatgpt.com/docs/auth).
-2. **Open the ChatGPT desktop app.** Select the same account and an eligible workspace. Click **Skydive** next to your profile at the bottom of the sidebar. If you already use Skydive, go straight to [verification](#verify-and-troubleshoot).
-3. Complete any sign-in or approval prompts in the official app yourself. A CLI login alone does not guarantee access. The adapter reuses the session available to Skydive and never imports CLI tokens.
+Keep your existing ChatGPT sign-in. If you’re new to the CLI, run `codex login`, finish in the browser, then check with `codex login status`. Next, [check the same account on desktop](#1-sign-in-to-the-desktop-app). Even after CLI sign-in, your workspace needs Skydive access. See [OpenAI’s sign-in guide](https://learn.chatgpt.com/docs/auth).
 
 ## B. Keep your API key or gateway
 
-For example, you can start tasks from a Codex CLI configured for a compatible model gateway while using a ChatGPT account for Skydive in the desktop app.
+Note your current model and provider using `/status` in the CLI or **Settings → Model Providers** on desktop. Keep that configuration. In step 1, use an eligible ChatGPT account for Skydive. An API key or gateway balance cannot unlock Skydive or pay for its usage.
 
-> **Check before changing sign-in methods.** The CLI and Mac app read the same configuration by default. This path depends on your clients keeping both the provider connection and the desktop account usable. If signing in would replace your API login, stop before switching. The adapter cannot isolate sessions. See [OpenAI’s gateway setup and verification guide](https://learn.chatgpt.com/docs/enterprise/connect-to-a-gateway).
+> The CLI and Mac app share `~/.codex/config.toml` by default. If signing in would replace your connection, stop and check [your gateway settings](https://learn.chatgpt.com/docs/enterprise/connect-to-a-gateway). This adapter cannot isolate accounts. Third-party providers need their own credentials and must support tool calls.
 
-1. **Check your Codex connection.** If you’re starting from scratch, follow the [API key sign-in instructions](https://learn.chatgpt.com/docs/auth) or your gateway provider’s setup guide in Codex. Otherwise, keep your current configuration. Send a simple message and confirm a response. Use `/status` in the CLI to check the active provider and model, or check **Settings → Model Providers** on desktop. There is no need to run `codex logout`.
-2. **Authorize Skydive in the official ChatGPT desktop app.** If signed out, select **Continue** and sign in through the browser with an eligible ChatGPT account. Return to the app, select the right workspace and open **Skydive** at the bottom of the sidebar. Complete the setup prompts. An API key, relay URL or gateway balance cannot grant this access.
-3. **Return to the original Codex client.** Confirm the same provider and model are active and a new message still works. Your model and gateway must support tool calls. Skydive uses the account’s plan allowance and applicable credits. A third-party relay balance does not cover that usage.
+## 1. Sign in to the desktop app
+
+Open [ChatGPT for Mac](https://learn.chatgpt.com/docs/app). If you see this screen, click the black **Continue** button (继续登录), finish signing in through your browser, then return to the app. If you’re already signed in, open the profile menu to check your account and workspace.
+
+<img src="images/sign-in.png" width="460" alt="ChatGPT for Mac in Chinese with the black Continue button above Sign in another way">
+
+## 2. Open Skydive
+
+At the bottom left of the sidebar, hover over the icon to the right of your profile. Click it when you see **Open Skydive**. If the icon is missing, check [availability and system requirements](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows). You need macOS 26 or later.
+
+<img src="images/open-skydive.png" width="560" alt="The Open Skydive tooltip above the icon to the right of the ChatGPT profile">
+
+Screenshot from [OpenAI, Meet Skydive](https://openai.com/index/meet-skydive/). The project’s MIT license does not cover this image.
+
+## 3. Allow Skydive to see and control your Mac
+
+Follow the [setup prompts](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows) to **System Settings → Privacy & Security**. Turn on **Skydive** in both panes. Each pair of screenshots shows the pane heading and the app’s switch in Chinese.
+
+| Permission | Find Skydive and turn on the switch on the right |
+| --- | --- |
+| **Screen & System Audio Recording**<br>Read your screen | <img src="images/recording-title.png" width="420" alt="Screen and system audio recording heading"><br><img src="images/recording.png" width="420" alt="Screen recording enabled for Skydive"> |
+| **Accessibility**<br>Click and type | <img src="images/accessibility-title.png" width="420" alt="Accessibility heading"><br><img src="images/accessibility.png" width="420" alt="Accessibility enabled for Skydive"> |
+
+If prompted, use **Device Control and Data Access** instead of Accessibility. If Skydive is missing from the list, drag its icon from the setup window into the list, then enable it. You can skip microphone access for typing. Choose a keyboard shortcut that’s free.
+
+## 4. Switch to typing
+
+Activate Skydive. If it’s in voice mode, press **⌘D** to switch to typing. Save any draft elsewhere and leave the empty launcher visible with **Control computer** showing.
+
+<img src="images/launcher.png" alt="Empty Skydive text launcher showing Control computer">
 
 ## Verify and troubleshoot
 
-1. **Verify Skydive directly.** Follow the [Mac setup prompts](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows) for Screen Recording and either Accessibility or Device Control and Data Access. In voice mode, press ⌘D while Skydive is active to switch to typing. Microphone access is optional. In Skydive, type “Use only Mac Calculator to add 17 and 25. Leave the result visible.” Look for **42** in Calculator. Wait for the task to finish and leave the text launcher visible with an empty input.
-2. **Check the connection.** Follow the [installation steps](../README.en.md#installation). Run `make register` in your usual Codex environment. The [registration script](../register.py) adds the server entry to the user configuration under `CODEX_HOME` (default `~/.codex`). It preserves your model provider. Changing `CODEX_HOME` does not change the path where the adapter looks for Skydive.
-3. **Check the launcher.** In a fresh Codex session, use `/mcp` to find `skydive`. Ask Codex to call `skydive_status` once without arguments and submit no task. Expect `installed`, `trusted`, `unlocked` and `text_mode` to be `true`, with `reserved=false`. A visible, empty launcher should report `state=idle` and `draft=false`. This [local check](../engine.py) cannot confirm account access or remaining usage.
-4. **Verify a desktop action.** Send the [first run prompt](../README.en.md#first-run) to Codex. Check that it called `skydive_run` and the Calculator display changed from **42** to **703**. Neither a chat answer nor `ended` alone confirms the result.
+1. Follow the [installation steps](../README.en.md#installation) and run `make register` in your usual Codex environment. The [script](../register.py) uses the configuration under `CODEX_HOME` (default `~/.codex`) and preserves your provider. If you chose B, check that the original provider and model are still active.
+2. In a new Codex session, use `/mcp` to find `skydive`. Ask Codex to call `skydive_status` once without arguments and submit no task. With an empty launcher, expect `state=idle`, `draft=false` and `reserved=false`. Check that `installed`, `trusted`, `unlocked` and `text_mode` are all `true`. This [local check](../engine.py) cannot confirm account access or remaining usage.
+3. Follow the [first run](../README.en.md#first-run). Check that Codex called `skydive_run`, then confirm that **D10** in the Numbers restocking sheet shows **30**. The `ended` status only means activity stopped.
 
 | Symptom | What to check |
 | --- | --- |
