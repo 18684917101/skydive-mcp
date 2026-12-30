@@ -20,7 +20,7 @@ ROOT = Path(__file__).parent / "unused"
 
 running, stopped = threading.Event(), threading.Event()
 
-def run(instruction, request_id, mode, timeout_seconds, wait_seconds, capture=None):
+def run(instruction, request_id, mode, timeout_seconds, wait_seconds, capture=None, read_captions=True):
     if instruction == "private_error":
         raise RuntimeError(instruction)
     if instruction == "block":
@@ -75,6 +75,7 @@ class ProtocolTest(unittest.IsolatedAsyncioTestCase):
     async def test_tools_and_modes(self):
         self.assertIn("Skydive", self.initialized.instructions)
         self.assertIn("微信", self.initialized.instructions)
+        self.assertIn("reply.text", self.initialized.instructions)
         specs = {tool.name: tool for tool in (await self.client.list_tools()).tools}
         reports = {
             "skydive_observe",
@@ -129,6 +130,7 @@ class ProtocolTest(unittest.IsolatedAsyncioTestCase):
             {"timeout_seconds": 601},
             {"wait_seconds": 45.1},
             {"wait_seconds": False},
+            {"read_captions": "false"},
             {"mode": "other"},
             {"anything_else": True},
         ]:

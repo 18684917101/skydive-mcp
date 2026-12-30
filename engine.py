@@ -67,6 +67,7 @@ def execute(
     idle = 0
     observer = None
     monitor = None
+    captions = None
 
     def update(**values):
         record.update(values)
@@ -82,7 +83,7 @@ def execute(
         return s.get("state", s.get("error", "unknown"))
 
     def recover():
-        # After the result is collected, never touch a changed, busy or user-edited instance.
+        # Only a confirmed idle instance can release a caption for this task.
         if not instance:
             return
         record["application"] = (
@@ -149,7 +150,7 @@ def execute(
         elif monitor and posted and state == "idle" and activity.get("draft") is False:
             record["stop_confirmed"] = True
         if not owned:
-            return
+            return state == "idle" and activity.get("draft") is False
         if state == "closed":
             record["application"] = "exited"
         elif (
@@ -160,6 +161,7 @@ def execute(
             result = native("quit", instance=instance)
             if result.get("exited"):
                 record["application"] = "exited"
+                return True
             else:
                 record["cleanup_reason"] = result.get("error", "exit_unconfirmed")
         else:
@@ -259,6 +261,10 @@ def execute(
             submit_fields["cancel_path"] = str(
                 _path(record["run_id"]).with_suffix(".cancel")
             )
+        if record.get("read_captions"):
+            # Snapshot old drawings during focus checks, before a short task can
+            # reply. No further sampling until the signed submit shows activity.
+            captions = screenshots.CaptionReader(instance)
         result = native("submit", **submit_fields)
         if not result.get("posted"):
             reason = result.get("error", "submit_unknown")
@@ -316,6 +322,8 @@ def execute(
             if state == "working":
                 if not seen:
                     seen = True
+                    if captions:
+                        captions.start_sampling()
                     if monitor:
                         monitor.thread.start()
                         record["observation"].update(state="observing")
@@ -326,6 +334,8 @@ def execute(
                 idle += 1
                 unknown_since = None
                 if seen and idle >= 3:
+                    if captions:
+                        captions.finish_sampling()
                     return done("ended", "activity_finished_verify_target")
                 if not seen and seconds() - record["posted_seconds"] > 6:
                     return done("uncertain", "no_activity_confirmed")
@@ -372,8 +382,18 @@ def execute(
             finish_monitor()
             if monitor.failure in views.DENIED:
                 done("blocked", monitor.failure)
+        response = None
+        if captions:
+            if record["status"] == "ended" and not (monitor and monitor.failure):
+                try:
+                    response = captions.result()
+                except Exception:  # noqa: BLE001 - a failed caption cannot prevent cleanup
+                    response = None
+            with contextlib.suppress(OSError):
+                captions.close()
+        safe_to_publish = False
         try:
-            recover()
+            safe_to_publish = recover()
         except Exception:  # noqa: BLE001 - keep the recorded outcome even if recovery fails
             record["application"] = "exit_unconfirmed"
         if monitor and not keep:
@@ -390,6 +410,10 @@ def execute(
             and not record.get("stop_confirmed")
         ):
             done("uncertain", "cancellation_unconfirmed")
+        if captions and record["status"] == "ended":
+            record["reply"] = views.store_reply(
+                ROOT, record["run_id"], response if safe_to_publish else None
+            )
         record["elapsed_seconds"] = seconds()
         save()
 
@@ -430,9 +454,19 @@ def _path(run_id):
 
 
 def _public(record):
-    result = {k: v for k, v in record.items() if k not in ("fingerprint", "instance")}
+    result = {
+        k: v
+        for k, v in record.items()
+        if k not in ("fingerprint", "instance", "read_captions")
+    }
     if "observation" in record:
         result["observation"] = views.summary(ROOT, record)
+    return result
+
+
+def _with_reply(result):
+    if result["status"] == "ended" and "reply" in result:
+        result["reply"] = views.reply(ROOT, result)
     return result
 
 
@@ -454,7 +488,12 @@ def read_observation(tool, run_id, **kwargs):
             "stop_confirmed": record.get("stop_confirmed"),
             "handoff_ready": record.get("handoff_ready", False),
         }, []
-    return views.read(ROOT, record, tool, **kwargs)
+    report, images = views.read(ROOT, record, tool, **kwargs)
+    if tool == "result" and record["status"] == "ended" and "reply" in record:
+        report["reply"] = views.reply(ROOT, record)
+        if "observation" not in record:
+            report.pop("error", None)
+    return report, images
 
 
 def _lock():
@@ -501,7 +540,7 @@ def _wait(run_id, seconds):
 def status(run_id=None, wait_seconds=0):
     _init()
     if run_id is not None:
-        return _wait(run_id, wait_seconds)
+        return _with_reply(_wait(run_id, wait_seconds))
     f = _lock()
     if f:
         f.close()
@@ -532,6 +571,7 @@ def run(
     wait_seconds=25,
     capture=None,
     observation=None,
+    read_captions=True,
 ):
     if (
         not ID.fullmatch(request_id)
@@ -542,6 +582,7 @@ def run(
         return {"status": "blocked", "reason": "invalid_request"}
     if (
         mode not in ("sync", "async")
+        or type(read_captions) is not bool
         or not 5 <= timeout_seconds <= 600
         or not 0 <= wait_seconds <= 45
     ):
@@ -551,6 +592,8 @@ def run(
     rid = "sky-" + _key(request_id)[:32]
     path = _path(rid)
     fingerprint = _key(request_id + "\0" + instruction)
+    if not read_captions:
+        fingerprint = _key(fingerprint + "\0no_captions")
     if capture is not None and not isinstance(capture, dict):
         return {"status": "blocked", "reason": "invalid_capture_options"}
     if capture is not None and capture.get("mode") != "off":
@@ -597,6 +640,7 @@ def run(
                 "fingerprint": fingerprint,
                 "created_at": time.time(),
                 "verified": False,
+                "read_captions": read_captions,
             }
             if capture:
                 record["capture"] = dict(capture, state="pending")
@@ -657,10 +701,10 @@ def run(
                 "submitting",
                 "awaiting_activity",
             }:
-                return now
+                return _with_reply(now)
             time.sleep(0.08)
-        return _wait(rid, 0)
-    return _wait(rid, wait_seconds)
+        return _with_reply(_wait(rid, 0))
+    return _with_reply(_wait(rid, wait_seconds))
 
 
 def _worker(rid, fd, timeout):
@@ -697,7 +741,10 @@ def _worker(rid, fd, timeout):
     # The capture lease must never keep the desktop reserved.
     if record.get("capture", {}).get("state") == "ready":
         screenshots.expire(ROOT, rid)
-    if record.get("observation", {}).get("state") == "ready":
+    if (
+        record.get("observation", {}).get("state") == "ready"
+        or record.get("reply", {}).get("state") == "captured"
+    ):
         with contextlib.suppress(OSError):
             views.expire(ROOT, rid)
 

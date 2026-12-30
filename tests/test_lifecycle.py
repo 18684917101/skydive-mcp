@@ -40,13 +40,13 @@ class Desktop:
                     self.state = self.after
                     if self.after == "replaced":
                         self.instance, self.state = "41:101", "idle"
-            view = dict(
-                installed=True,
-                trusted=True,
-                unlocked=self.state != "locked",
-                state=self.state,
-                text_mode=True,
-            )
+            view = {
+                "installed": True,
+                "trusted": True,
+                "unlocked": self.state != "locked",
+                "state": self.state,
+                "text_mode": True,
+            }
             if self.state not in ("closed", "locked"):
                 view.update(
                     instance=self.instance, focused=True, draft=self.state == "draft"
@@ -164,6 +164,41 @@ class LifecycleTest(unittest.TestCase):
 
 
 class InterruptedSession(unittest.TestCase):
+    def test_caption_requires_final_ownership_and_cannot_break_cleanup(self):
+        for takeover in (False, True):
+            desktop = Desktop()
+            idle = 0
+
+            def observe(cmd, desktop=desktop, takeover=takeover, **kwargs):
+                nonlocal idle
+                view = desktop(cmd, **kwargs)
+                if desktop.working_polls and view.get("state") == "idle":
+                    idle += 1
+                    if takeover and idle == 4:  # final ownership check
+                        view["state"] = "working"
+                return view
+
+            record = {"read_captions": True, "run_id": "sky-" + "b" * 32}
+            with (
+                self.subTest(takeover=takeover),
+                patch.object(engine, "native", side_effect=observe),
+                patch.object(engine, "time", Clock()),
+                patch.object(engine.screenshots, "CaptionReader") as reader,
+                patch.object(engine.views, "_store") as store,
+            ):
+                if takeover:
+                    reader.return_value.result.return_value = {"text": "new task"}
+                else:
+                    reader.return_value.result.side_effect = RuntimeError("reader")
+                engine.execute(TASK, record, lambda: None, lambda: False, 15)
+                reader.return_value.close.assert_called_once()
+                store.assert_not_called()
+                self.assertEqual(record["status"], "ended")
+                self.assertEqual(record["reply"]["state"], "unavailable")
+                self.assertEqual(
+                    record["application"], "preserved" if takeover else "exited"
+                )
+
     def test_stop_not_sent_to_followup(self):
         app = Desktop()
         original = app.__call__

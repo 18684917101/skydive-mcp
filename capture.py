@@ -1,4 +1,4 @@
-"""One read-only helper per opted-in run. Only selected frames cross the worker boundary."""
+"""Read-only helpers for the Skydive caption layer and optional mirroring frames."""
 
 import contextlib
 import json
@@ -104,7 +104,51 @@ def take(root, result):
         return []
 
 
-class Session:
+class _Reader:
+    proc = None
+
+    def close(self):
+        if self.proc is not None:
+            if self.proc.poll() is None:
+                self.proc.kill()
+            self.proc.wait()
+            self.proc.stdin.close()
+            self.proc.stdout.close()
+
+
+class CaptionReader(_Reader):
+    """Baseline before Return, sample only during confirmed activity."""
+
+    def __init__(self, instance):
+        with contextlib.suppress(OSError):
+            self.proc = subprocess.Popen(
+                [HELPER.with_name("Caption"), instance],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                bufsize=0,
+            )
+
+    def start_sampling(self):
+        if self.proc:
+            with contextlib.suppress(OSError):
+                self.proc.stdin.write(b"S")
+
+    def finish_sampling(self):
+        if self.proc:
+            with contextlib.suppress(OSError):
+                self.proc.stdin.write(b"F")
+
+    def result(self):
+        if self.proc:
+            with contextlib.suppress(OSError, subprocess.SubprocessError, ValueError):
+                output, _ = self.proc.communicate(timeout=3)
+                if self.proc.returncode == 0 and len(output) <= 65536:
+                    return json.loads(output)
+        return None
+
+
+class Session(_Reader):
     def __init__(self, root, run_id, options):
         self.root = root
         self.run_id = run_id
@@ -126,14 +170,6 @@ class Session:
         line = json.loads(self.proc.stdout.readline(1024))
         if not line.get("ready"):
             raise CaptureError(line.get("error", "capture_not_ready"))
-
-    def close(self):
-        if self.proc is not None:
-            if self.proc.poll() is None:
-                self.proc.kill()
-            self.proc.wait()
-            self.proc.stdin.close()
-            self.proc.stdout.close()
 
     def finish(self):
         output, _ = self.proc.communicate(b"F", timeout=5)

@@ -70,9 +70,10 @@ def test():
             "skydive_history",
             "skydive_result",
         }
-        assert "observation" in tools["skydive_run"]["inputSchema"]["properties"]
-        assert "capture" in tools["skydive_run"]["inputSchema"]["properties"]
-        print("Codex capture option: available", flush=True)
+        options = tools["skydive_run"]["inputSchema"]["properties"]
+        assert "observation" in options and "capture" in options
+        assert options["read_captions"]["default"] is True
+        print("Codex capture and caption options available", flush=True)
         result = rpc(
             "mcpServer/tool/call",
             {

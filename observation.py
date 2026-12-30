@@ -17,7 +17,7 @@ MAX_BYTES = 32 * 1024 * 1024
 MAX_EVENTS = 96
 MAX_FRAME = 7 * 1024 * 1024
 NAME = re.compile(r"sky-[a-f0-9]{32}")
-CACHE_FILE = re.compile(r"sky-[a-f0-9]{32}\.(?:index|[0-9]+|tmp-[\w-]+)")
+CACHE_FILE = re.compile(r"sky-[a-f0-9]{32}\.(?:index|reply|[0-9]+|tmp-[\w-]+)")
 DENIED = {
     "sensitive_content",
     "locked",
@@ -85,13 +85,73 @@ def sweep(root):
 
 
 def expire(root, rid):
-    index = _folder(root) / (rid + ".index")
-    while index.exists():
-        remaining = index.stat().st_mtime + TTL - time.time()
+    # The worker publishes the reply and index together after its final sample.
+    # Either or both may exist. Exit early if another sweep removed them.
+    paths = [_folder(root) / (rid + suffix) for suffix in (".index", ".reply")]
+    while True:
+        stamps = [path.stat().st_mtime for path in paths if path.exists()]
+        if not stamps:
+            return
+        remaining = max(stamps) + TTL - time.time()
         if remaining <= 0:
             discard(root, rid)
             return
         time.sleep(min(remaining, 2))
+
+
+def store_reply(root, rid, response):
+    """Keep only metadata in the ledger. Never persist a native error message."""
+    info = {"source": "skydive_overlay_ocr", "state": "unavailable"}
+    if not NAME.fullmatch(rid) or not isinstance(response, dict):
+        return info
+    if "error" in response:
+        if response["error"] in (
+            "screen_recording_denied",
+            "sensitive_content",
+            "window_missing",
+            "ambiguous_window",
+            "window_changed",
+            "locked",
+            "ocr_failed",
+            "screen_capture_failed",
+            "capture_too_large",
+            "scope_too_complex",
+        ):
+            info["error"] = response["error"]
+        return info
+    text = response.get("text")
+    if not isinstance(text, str) or len(text) > 4000:
+        return info
+    if not text.strip():
+        return dict(info, state="not_observed")
+    try:
+        _store(
+            _folder(root) / (rid + ".reply"),
+            _encode({"text": text.strip(), "updated_at": time.time()}),
+        )
+    except (OSError, ValueError):
+        return info
+    return dict(info, state="captured")
+
+
+def reply(root, record):
+    info = record["reply"]
+    if info["state"] != "captured":
+        return info
+    rid = record["run_id"]
+    if record["status"] == "ended" and NAME.fullmatch(rid):
+        try:
+            data = _load(_folder(root) / (rid + ".reply"))
+            text = data["text"]
+            if (
+                isinstance(text, str)
+                and 0 < len(text) <= 4000
+                and time.time() < data["updated_at"] + TTL
+            ):
+                return dict(info, text=text)
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    return dict(info, state="unavailable_or_expired")
 
 
 def _index(root, rid):

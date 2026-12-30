@@ -51,6 +51,40 @@ class EvidenceTest(unittest.TestCase):
             obs.sweep(self.root)
         self.assertEqual(list(folder.iterdir()), [sentinel])
 
+    def test_reply_lease_without_an_observation_index(self):
+        saved = obs.store_reply(self.root, RID, {"text": "字幕原文"})
+        self.assertNotIn("text", saved)
+        record = {"run_id": RID, "status": "ended", "reply": saved}
+        path = self.session.folder / (RID + ".reply")
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(obs.reply(self.root, record)["text"], "字幕原文")
+        self.assertNotIn("text", obs.reply(self.root, dict(record, status="uncertain")))
+        with patch.object(obs.time, "time", return_value=time.time() + obs.TTL + 1):
+            self.assertNotIn("text", obs.reply(self.root, record))
+            obs.expire(self.root, RID)
+        self.assertFalse(path.exists())
+
+    def test_reply_cache_and_helper_fail_closed(self):
+        for bad in (
+            None,
+            {},
+            {"error": "private", "text": "secret"},
+            {"text": "a" * 4001},
+        ):
+            info = obs.store_reply(self.root, RID, bad)
+            self.assertEqual(
+                info, {"source": "skydive_overlay_ocr", "state": "unavailable"}
+            )
+        self.assertFalse(list(self.session.folder.iterdir()))
+        saved = obs.store_reply(self.root, RID, {"text": "private"})
+        path = self.session.folder / (RID + ".reply")
+        path.chmod(0o644)
+        record = {"run_id": RID, "status": "ended", "reply": saved}
+        self.assertNotIn("text", obs.reply(self.root, record))
+        os.utime(path, (0, 0))
+        obs.sweep(self.root)
+        self.assertFalse(path.exists())
+
     def test_reject_symlink_and_public_permissions(self):
         self.add("private")
         sample = self.session.folder / f"{RID}.1"

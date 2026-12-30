@@ -15,6 +15,7 @@ These checks do not register the MCP server or drive real user applications. The
 | MCP schema, tool descriptions | `server.py` |
 | Desktop ownership, stop and deduplication | `engine.py`, `SkydiveAX.swift` |
 | Native window selection and text extraction | `Observe.swift`, `ObserveAX.swift` |
+| Skydive overlay selection and caption OCR | `Caption.swift`, `CaptionFrame.swift`, `tests/CaptionFixture.swift` |
 | Evidence history, retention and checkpoints | `observation.py` |
 | Legacy mirroring and message evidence | `Capture.swift`, `capture.py`, `verification.py` |
 

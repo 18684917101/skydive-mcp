@@ -1,5 +1,5 @@
 .PHONY: setup check register unregister
-setup: build/SkydiveAX build/Capture build/Observe
+setup: build/SkydiveAX build/Capture build/Observe build/Caption
 	uv sync --frozen
 
 build/SkydiveAX: SkydiveAX.swift
@@ -8,7 +8,7 @@ build/SkydiveAX: SkydiveAX.swift
 	mv "$@.new" "$@"
 
 check: setup
-	.venv/bin/python -B -m unittest discover -s tests -v
+	$(MAKE) test
 	.venv/bin/python check_mcp.py
 
 register: check
@@ -28,9 +28,19 @@ build/Observe: $(wildcard Observe*.swift)
 	xcrun swiftc -O -parse-as-library $^ -o "$@.new"
 	mv "$@.new" "$@"
 
+build/Caption: Caption.swift CaptionFrame.swift ObserveAX.swift
+	mkdir -p build
+	xcrun swiftc -O -parse-as-library $^ -o "$@.new"
+	mv "$@.new" "$@"
+
 .PHONY: test demo demo-check
-test:
+test: build/CaptionFixture
+	build/CaptionFixture
 	.venv/bin/python -B -m unittest discover -s tests -v
+
+build/CaptionFixture: tests/CaptionFixture.swift CaptionFrame.swift ObserveAX.swift
+	mkdir -p build
+	xcrun swiftc -parse-as-library $^ -o "$@"
 
 demo:
 	python3 -B examples/replay.py

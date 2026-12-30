@@ -19,6 +19,8 @@ PROJECT = Path(__file__).resolve().parents[1]
 FIRST = "org.example.Fixture"
 SECOND = "org.example.Other"
 PRIVATE = "private-instruction-xyz"
+CAPTION = "蓝天测试 131"
+REPLY = {"source": "skydive_overlay_ocr", "state": "captured", "text": CAPTION}
 OBSERVER = r"""
 import json, sys
 from pathlib import Path
@@ -33,6 +35,15 @@ else:
     with open("samples", "a") as f:
         print(response.get("text", response.get("error")), file=f)
 print(json.dumps(response))
+"""
+CAPTION_READER = r"""
+import sys
+from pathlib import Path
+
+with open("caption-starts", "a") as log:
+    print(*sys.argv[1:], file=log)
+if sys.stdin.buffer.read(2) == b"SF":
+    print(Path("caption-response").read_text())
 """
 
 
@@ -95,6 +106,13 @@ class ObservationProtocol(unittest.IsolatedAsyncioTestCase):
         await client.initialize()
         return client
 
+    def install_caption_reader(self):
+        helper = self.base / "build" / "Caption"
+        helper.write_text(f"#!{sys.executable}\n" + CAPTION_READER)
+        helper.chmod(0o700)
+        (self.base / "caption-response").write_text(json.dumps({"text": CAPTION}))
+        return self.base / "caption-starts"
+
     def page(self, n, *, loading=False, error=None, **fields):
         text = f"query-{n} results private-visible-{n}"
         page = {
@@ -129,9 +147,9 @@ class ObservationProtocol(unittest.IsolatedAsyncioTestCase):
         return result
 
     async def call(self, tool, *, client=None, pictures=0, **options):
-        response = await (client or self.client).call_tool(
-            "skydive_" + tool, {"run_id": self.run_id, **options}
-        )
+        if tool != "run" and self.run_id:
+            options.setdefault("run_id", self.run_id)
+        response = await (client or self.client).call_tool("skydive_" + tool, options)
         self.assertFalse(response.isError, response.content)
         data = response.structuredContent
         self.assertEqual(json.loads(response.content[0].text), data)
@@ -164,6 +182,86 @@ class ObservationProtocol(unittest.IsolatedAsyncioTestCase):
         status = await self.call("status", wait_seconds=6)
         self.assertEqual(status["status"], "ended", status)
         self.assertFalse(status["verified"])
+
+    @connected
+    async def test_caption_without_window_observation(self):
+        starts = self.install_caption_reader()
+        args = {"request_id": "plain", "instruction": PRIVATE}
+        done = await self.call("run", **args)
+        self.assertEqual(done["status"], "ended")
+        self.assertFalse(done["verified"])
+        self.assertEqual(done["reply"], REPLY)
+        self.assertNotIn("reply", await self.call("status"))
+        self.run_id = done["run_id"]
+        self.assertEqual((await self.call("status"))["reply"], REPLY)
+        report = await self.call("result")
+        self.assertNotIn("error", report)
+        self.assertFalse(report["verified"])
+        self.assertEqual(report["reply"], REPLY)
+        self.assertEqual((await self.call("run", **args))["reply"], REPLY)
+        conflict = await self.call("run", **args, read_captions=False)
+        self.assertEqual(conflict["reason"], "request_id_conflict")
+        self.assertEqual(starts.read_text().splitlines(), ["710:001"])
+        for path in self.root.glob("*.json"):
+            self.assertNotIn(CAPTION, str(json.loads(path.read_text())))
+
+        (self.base / "caption-response").write_text(json.dumps({"text": ""}))
+        empty = await self.call("run", request_id="empty", instruction=PRIVATE)
+        self.assertEqual(empty["reply"]["state"], "not_observed")
+        self.assertNotIn("text", empty["reply"])
+        self.assertEqual((await self.call("result"))["reply"], REPLY)
+
+    @connected
+    async def test_disabled_or_denied_captions_do_not_block_execution(self):
+        starts = self.install_caption_reader()
+        disabled = await self.call(
+            "run", request_id="off", instruction=PRIVATE, read_captions=False
+        )
+        self.assertEqual(disabled["status"], "ended")
+        self.assertNotIn(CAPTION, str(disabled))
+        self.assertFalse(starts.exists())
+        (self.base / "caption-response").write_text(
+            json.dumps({"error": "screen_recording_denied"})
+        )
+        denied = await self.call("run", request_id="denied", instruction=PRIVATE)
+        self.assertEqual(denied["status"], "ended")
+        self.assertEqual(denied["reply"]["state"], "unavailable")
+        self.assertEqual(denied["reply"]["error"], "screen_recording_denied")
+        self.assertNotIn("text", denied["reply"])
+        self.assertEqual(starts.read_text().splitlines(), ["710:001"])
+
+    @connected
+    async def test_async_caption_and_observation_across_clients(self):
+        self.install_caption_reader()
+        await self.start()
+        await self.progress(1)
+        other = await self.connect()
+        for tool in ("status", "result"):
+            self.assertNotIn(CAPTION, str(await self.call(tool, client=other)))
+        await self.finish()
+        status = await self.call("status", client=other)
+        report = await self.call("result", client=other)
+        self.assertEqual(status["reply"], REPLY)
+        self.assertEqual(report["reply"], REPLY)
+        self.assertEqual(report["progress"]["observed"], 1)
+
+    @connected
+    async def test_sensitive_final_sample_discards_caption(self):
+        starts = self.install_caption_reader()
+        await self.start(interval_ms=3000)
+        await self.wait_status(latest_seq=1)
+        self.page(1, error="sensitive_content")
+        (self.base / "long").unlink()
+        status = await self.call("status", wait_seconds=6)
+        self.assertEqual(status["status"], "blocked")
+        self.assertEqual(starts.read_text().splitlines(), ["710:001"])
+        self.assertNotIn(CAPTION, str(status))
+        self.assertNotIn(CAPTION, str(await self.call("result")))
+        for path in self.root.rglob("*"):
+            if path.is_file():
+                data = path.read_bytes()
+                self.assertNotIn(CAPTION.encode(), data)
+                self.assertNotIn(json.dumps(CAPTION).encode(), data)
 
     @connected
     async def test_seven_switches_live_reads_and_history(self):
