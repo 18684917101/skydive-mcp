@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Skydive MCP · Flight recorder</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edece5;color:#102d3a;font:16px "Helvetica Neue","PingFang SC",sans-serif;--sky:#103747;--orange:#f4552c}
+main{max-width:1080px;margin:auto;padding:32px 40px}
+nav,header,.row,footer,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px}
+nav{border-bottom:1px solid #abb7b8;padding-bottom:18px}
+.brand{display:flex;align-items:center;font-size:21px;font-weight:800;letter-spacing:-.8px}
+.brand svg{width:42px;margin-right:8px}
+small,.code,pre,button{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+small{font-size:12px;letter-spacing:1px;font-weight:600}
+button{background:transparent;cursor:pointer;color:inherit;padding:10px 15px;border:1px solid #afbcbb;font-size:14px;border-radius:6px;font-weight:bold}
+button:focus-visible{outline:3px solid #d6750c;outline-offset:3px}button:hover{border-color:#103747;background:#dce1dd}
+header{margin:30px 0 23px;align-items:end;flex-wrap:wrap}
+h1{font-size:clamp(32px,5vw,50px);letter-spacing:-.04em;margin:0 0 9px;line-height:1.13}
+p{font-size:15px;line-height:1.55;margin:0;color:#435f68}
+.options{display:flex;background:#dce2df;border-radius:8px;padding:4px}
+.options button{border:0;padding:10px 16px}
+.options button[aria-pressed=true]{background:var(--sky);color:white}
+#ticket{display:grid;grid-template-columns:1.34fr 1fr;background:#fffef8;border-radius:16px;overflow:hidden;box-shadow:0 8px 16px #1536430b}
+#flight{position:relative;padding:27px 32px 26px;background:#bcdedc;overflow:hidden}
+#flight>*{position:relative}
+#flight .terrain{position:absolute;bottom:0;left:0;width:100%;height:78%}
+.badge{background:#fffdf3a8;border-radius:20px;padding:6px 12px;letter-spacing:.6px}
+#airport{font-size:clamp(70px,10vw,110px);font-weight:800;line-height:.95;letter-spacing:-.055em;margin:28px 0 12px}
+#city{font-size:23px;font-weight:600;letter-spacing:-.6px}
+#flight .bottom{margin-top:72px;color:#fff;align-items:end}
+#flight strong{display:block;font-size:27px;margin-top:4px}
+#flight.gap{background:#ffd4a8}#flight.gap .badge{color:#8c2410}
+aside{padding:27px;min-width:0;border-left:2px dashed #9aafb1}
+aside b{font-size:28px;letter-spacing:-1.4px}
+#summary{height:6px;margin:15px 0 24px;display:flex;gap:5px}#summary span{background:#167465;flex:1;border-radius:1px}
+#summary .hole{background:var(--orange)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 13px;background:var(--sky);padding:16px;color:#fcfaf0;font-size:14px;line-height:1.55;border-radius:7px}
+#explain{font-size:14px;min-height:44px}
+.toolbar{margin:24px 0 12px}.controls{display:flex;gap:6px}.controls button{padding:6px 12px}
+#steps{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+#steps button{padding:11px 13px;text-align:left;border-radius:7px}
+#steps button[aria-pressed=true]{border-color:var(--sky);background:var(--sky);color:#fff}
+#steps button span{display:block;font-size:18px;margin-bottom:4px}
+#steps .miss{box-shadow:inset 0 -4px var(--orange)}
+#steps small{font-size:11px;letter-spacing:0;opacity:.8}
+footer{margin-top:24px;padding-top:14px;border-top:1px solid #bac4c3;flex-wrap:wrap}
+footer p{font-size:13px}
+#plane{transition:transform .45s ease}
+@media(max-width:810px){main{padding:22px 20px}#ticket{grid-template-columns:1fr}aside{border:0;border-top:2px dashed #a7bab9}#steps{grid-template-columns:repeat(4,1fr)}#flight .bottom{margin-top:48px}}
+@media(max-width:470px){#flight,aside{padding:18px}#steps button{padding:10px}#steps button span{font-size:16px}.brand{font-size:17px}.brand svg{width:32px}.toolbar{flex-wrap:wrap}#version{display:none}#flight .bottom{margin-top:32px}pre{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#plane{transition:none}}
+</style>
+<main>
+<nav><div class="brand"><svg viewBox="0 0 48 40" aria-hidden="true"><path fill="#f4552c" d="M1 22C1-5 47-5 47 22L39 18 32 22 24 18 16 22 9 18Z"/><path stroke="#153543" stroke-width="2" fill="none" d="M3 24L24 37 45 24M15 24L24 37 33 24"/></svg>Skydive MCP</div><small id="version">FLIGHT RECORDER　/　0.5.0</small><button id="lang">English</button></nav>
+<header><div><h1 id="heading"></h1><p id="sub"></p></div><div class="options"><button id="full"></button><button id="lost"></button></div></header>
+<section id="ticket">
+<div id="flight">
+<svg class="terrain" viewBox="0 0 570 290" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<circle cx="435" cy="105" r="73" fill="#fc6033"/>
+<path d="M122 205Q270 -16 594 83" stroke="#235365" stroke-width="2" stroke-dasharray="6 6" fill="none"/>
+<g id="plane"><path fill="#0d3545" d="M-30 -6L-20 -5 -15 -1 -5 -2 -17 -24 -10 -24 9 -3 25 -2Q36 0 25 3L9 4 -10 24 -17 24 -5 3 -15 2 -22 7 -29 7 -26 1Z"/></g>
+<path fill="#80b3b0" d="M0 197L100 144 185 178 228 121 279 141 361 80 431 151 510 126 570 156V290H0Z"/>
+<path fill="#e4f5e3" d="M310 118L361 80 400 120 367 104 353 112 352 97Z"/>
+<path fill="#3e7b84" d="M0 164L80 167 174 204 258 153 354 191 488 106 570 142V290H0Z"/>
+<path fill="#225465" d="M0 211L128 175 218 217 324 162 423 197 570 133V290H0Z"/>
+<path fill="#103747" d="M0 199L100 213 257 189 390 215 570 177V290H0Z"/>
+</svg>
+<div class="row"><small id="seq"></small><small class="badge" id="state"></small></div>
+<div id="airport"></div><div id="city"></div>
+<div class="bottom row"><div><small>FLIGHT</small><strong id="id"></strong></div><div><small>GATE</small><strong id="gate"></strong></div></div>
+</div>
+<aside aria-live="polite">
+<div class="row"><small id="coverage"></small><b id="count"></b></div><div id="summary"></div>
+<small>skydive_result</small>
+<pre id="data"></pre><p id="explain"></p>
+</aside></section>
+<div class="toolbar"><small id="keys"></small><div class="controls"><button id="prev" aria-label="Previous">←</button><button id="play"></button><button id="next" aria-label="Next">→</button></div></div>
+<div id="steps"></div>
+<footer><p id="source"></p><p id="privacy"></p></footer>
+</main>
+<script type="application/json" id="fixture">[
+  {
+    "execution": "ended",
+    "coverage": "complete",
+    "verified": false,
+    "progress": {
+      "total": 7,
+      "observed": 7
+    },
+    "checkpoints": [
+      {
+        "name": "SD101",
+        "state": "observed",
+        "seq": 1,
+        "bundle_id": "org.example.Flights",
+        "window_id": 12,
+        "source": "ax",
+        "excerpt": "SD101 · Tokyo (HND) · Gate C17"
+      },
+      {
+        "name": "SD204",
+        "state": "observed",
+        "seq": 2,
+        "bundle_id": "org.example.Flights",
+        "window_id": 13,
+        "source": "ax",
+        "excerpt": "SD204 · Shanghai (PVG) · Gate B09"
+      },
+      {
+        "name": "SD318",
+        "state": "observed",
+        "seq": 3,
+        "bundle_id": "org.example.Flights",
+        "window_id": 12,
+        "source": "ax",
+        "excerpt": "SD318 · Seoul (ICN) · Gate A24"
+      },
+      {
+        "name": "SD422",
+        "state": "observed",
+        "seq": 4,
+        "bundle_id": "org.example.Flights",
+        "window_id": 13,
+        "source": "ax",
+        "excerpt": "SD422 · Singapore (SIN) · Gate D08"
+      },
+      {
+        "name": "SD507",
+        "state": "observed",
+        "seq": 5,
+        "bundle_id": "org.example.Flights",
+        "window_id": 12,
+        "source": "ax",
+        "excerpt": "SD507 · Bangkok (BKK) · Gate E32"
+      },
+      {
+        "name": "SD615",
+        "state": "observed",
+        "seq": 6,
+        "bundle_id": "org.example.Flights",
+        "window_id": 13,
+        "source": "ax",
+        "excerpt": "SD615 · Hong Kong (HKG) · Gate C11"
+      },
+      {
+        "name": "SD728",
+        "state": "observed",
+        "seq": 7,
+        "bundle_id": "org.example.Flights",
+        "window_id": 12,
+        "source": "ax",
+        "excerpt": "SD728 · Osaka (KIX) · Gate B21"
+      }
+    ]
+  },
+  {
+    "execution": "ended",
+    "coverage": "incomplete",
+    "verified": false,
+    "progress": {
+      "total": 7,
+      "observed": 6
+    },
+    "checkpoints": [
+      {
+        "name": "SD101",
+        "state": "observed",
+        "seq": 1,
+        "bundle_id": "org.example.Flights",
+        "window_id": 12,
+        "source": "ax",
+        "excerpt": "SD101 · Tokyo (HND) · Gate C17"
+      },
+      {
+        "name": "SD204",
+        "state": "observed",
+        "seq": 2,
+        "bundle_id": "org.example.Flights",
+        "window_id": 13,
+        "source": "ax",
+        "excerpt": "SD204 · Shanghai (PVG) · Gate B09"
+      },
+      {
+        "name": "SD318",
+        "state": "observed",
+        "seq": 3,
+        "bundle_id": "org.example.Flights",
+        "window_id": 12,
+        "source": "ax",
+        "excerpt": "SD318 · Seoul (ICN) · Gate A24"
+      },
+      {
+        "name": "SD422",
+        "state": "missing"
+      },
+      {
+        "name": "SD507",
+        "state": "observed",
+        "seq": 5,
+        "bundle_id": "org.example.Flights",
+        "window_id": 12,
+        "source": "ax",
+        "excerpt": "SD507 · Bangkok (BKK) · Gate E32"
+      },
+      {
+        "name": "SD615",
+        "state": "observed",
+        "seq": 6,
+        "bundle_id": "org.example.Flights",
+        "window_id": 13,
+        "source": "ax",
+        "excerpt": "SD615 · Hong Kong (HKG) · Gate C11"
+      },
+      {
+        "name": "SD728",
+        "state": "observed",
+        "seq": 7,
+        "bundle_id": "org.example.Flights",
+        "window_id": 12,
+        "source": "ax",
+        "excerpt": "SD728 · Osaka (KIX) · Gate B21"
+      }
+    ]
+  }
+]</script>
+<script>
+const el = id => document.getElementById(id);
+const runs=JSON.parse(el("fixture").textContent);
+let en=!navigator.language.startsWith("zh"),gap=1,pos=3,timer=0;
+const tr=(zh,eng)=>en?eng:zh;
+const txt=(id,x)=>el(id).textContent=x;
+function show(){
+ const r=runs[gap],s=r.checkpoints[pos], missing=s.state==="missing";
+ document.documentElement.lang=en?"en":"zh-CN";
+ txt("heading",tr("七个航班，几个有记录？","Seven flights. How many checks?"));
+ txt("sub",tr("核对模拟航班的登机口。切换场景，看看第 4 步。","Check seven simulated gates. Switch runs and inspect step 04."));
+ txt("lang",tr("English","中文"));
+ txt("full",tr("完整记录","Full run"));txt("lost",tr("缺少一步","One gap"));
+ el("full").setAttribute("aria-pressed",gap===0);el("lost").setAttribute("aria-pressed",gap===1);
+ txt("seq","STEP   0"+(pos+1)+"    /    07");txt("state",missing?tr("证据缺失","MISSING"):tr("已观察","OBSERVED"));
+ el("flight").classList.toggle("gap",missing);
+ const coords=[[186,137,-39],[230,108,-31],[280,84,-21],[342,65,-9],[399,58,-3],[456,58,4],[516,66,12]][pos];
+ el("plane").style.transform="translate("+coords[0]+"px,"+coords[1]+"px) rotate("+coords[2]+"deg)";
+ const info=missing?null:s.excerpt.match(/· (.+) \(([A-Z]+)\) · Gate (.+)/);
+ txt("airport",info?info[2]:"—");txt("city",info?info[1]:tr("窗口切换，未取得样本","Window changed · no sample"));
+ txt("id",s.name);txt("gate",info?info[3]:"—");
+ txt("coverage",tr("检查点覆盖","CHECKPOINTS"));txt("count",r.progress.observed+" / 7");
+ el("summary").replaceChildren(...r.checkpoints.map(c=>{let b=document.createElement("span");if(c.state==="missing")b.className="hole";return b}));
+ txt("data",JSON.stringify({execution:r.execution,verified:r.verified,...(missing?s:{seq:s.seq,source:s.source,excerpt:s.excerpt})},null,2));
+ txt("explain",missing?tr("执行已结束。第 4 步没有对应的画面，不能沿用上一个登机口。","The run ended without a sample for step 04. The previous gate stays with its own flight."):tr("第 "+s.seq+" 条记录提供了候选证据。请核对航班号和登机口。","Sample "+s.seq+" contains a candidate match. Check the flight and gate in the excerpt."));
+ txt("keys",tr("逐步回放   /   方向键 ← →","TIMELINE   /   ARROW KEYS"));txt("play",timer?tr("Ⅱ 暂停","Ⅱ Pause"):tr("▶ 播放","▶ Play"));
+ el("steps").replaceChildren(...r.checkpoints.map((c,i)=>{
+ const b=document.createElement("button"),a=document.createElement("span"),d=document.createElement("small");
+ a.textContent=c.name;d.textContent=c.state==="missing"?tr("缺失","MISSING"):"SEQ 0"+c.seq;
+ b.setAttribute("aria-pressed",i===pos);if(!c.seq)b.className="miss";b.append(a,d);b.onclick=()=>go(i);return b}));
+ txt("source",tr("合成数据 · 由 v0.5.0 检查点匹配器生成","Synthetic samples · processed by the v0.5.0 matcher"));
+ txt("privacy",tr("离线运行 · 无需桌面权限","Offline · no desktop access"));
+}
+function stop(){clearInterval(timer);timer=0}
+function go(i){stop();pos=(i+7)%7;show()}
+el("full").onclick=()=>{gap=0;go(3)};el("lost").onclick=()=>{gap=1;go(3)};
+el("prev").onclick=()=>go(pos-1);el("next").onclick=()=>go(pos+1);el("lang").onclick=()=>{en=!en;show()};
+el("play").onclick=()=>{if(timer){stop();show();return}pos=0;timer=setInterval(()=>{pos++;if(pos===6)stop();show()},1700);show()};
+window.onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();go(pos+(e.key==="ArrowRight"?1:-1))}};
+show();
+</script>
+</html>

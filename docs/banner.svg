@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 348" width="1280" height="348" role="img" aria-labelledby="title">
+<title id="title">Skydive MCP · macOS desktop automation with replayable evidence</title>
+<defs>
+  <clipPath id="frame"><rect width="1280" height="348" rx="22"/></clipPath>
+  <pattern id="ticks" width="48" height="28" patternUnits="userSpaceOnUse">
+    <path d="M0 0v18M12 0v9M24 0v9M36 0v9" stroke="#d3e7df" stroke-opacity=".55" stroke-width="2"/>
+  </pattern>
+</defs>
+<g clip-path="url(#frame)">
+<rect width="1280" height="348" fill="#103747"/>
+<circle cx="1075" cy="256" r="207" fill="#255566"/>
+<circle cx="1075" cy="256" r="166" fill="#307080"/>
+<circle cx="1075" cy="256" r="126" fill="#f9bb83"/>
+<g fill="none" stroke="#94c5bd" stroke-dasharray="5 8">
+<path d="M684 350Q854 45 1290 100M788 337Q840 2 1237 36"/>
+<path d="M1075 0V250M724 175H1280" stroke-opacity=".45"/>
+</g>
+<path fill="#81b9b6" d="M504 350L781 232 854 259 1020 158 1100 225 1180 186 1280 233V348Z"/>
+<path fill="#e5f5dc" d="M962 194L1020 158 1061 192 1028 177 1023 188 1006 178Z"/>
+<path fill="#447f89" d="M515 350L813 259 912 279 1117 199 1164 224 1280 154V350Z"/>
+<path fill="#245767" d="M612 348L775 290 849 303 932 260 1043 305 1222 226 1280 244V350Z"/>
+<path fill="#0b2a38" d="M646 350L827 306 929 324 1041 278 1137 318 1280 252V350Z"/>
+<g transform="translate(879 88) rotate(-13)">
+ <path d="M-89 12L0 120 89 12M-53 8L0 120 53 8M-17 7L0 120 17 7" fill="none" stroke="#faf8e7" stroke-width="1.9"/>
+ <path fill="#ff592d" d="M-96 20C-96 -88 96 -88 96 20Q77 -1 57 16Q39 -1 19 14Q0 -2 -19 14Q-39 -1 -57 16Q-77 -1 -96 20"/>
+ <path fill="#fff6df" d="M-57 16Q-39 -1 -19 14Q-18 -49 0 -61Q-51 -52 -57 16M57 16Q39 -1 19 14Q18 -49 0 -61Q51 -52 57 16"/>
+ <rect x="-16" y="107" width="32" height="28" fill="#ff592d" stroke="#103747" stroke-width="3" rx="4"/>
+ <path d="M-6 116L0 121 -6 126M2 126H9" stroke="white" stroke-width="2" fill="none"/>
+</g>
+<rect x="48" width="1184" height="22" fill="url(#ticks)"/>
+<g font-family="SFMono-Regular,Menlo,monospace" font-size="18" font-weight="bold" letter-spacing="3">
+<text x="63" y="78" fill="#98d7ce">macOS  /  LOCAL STDIO</text>
+<text x="63" y="294" fill="#ffe8cd" letter-spacing="1.5">01  RUN　　02  OBSERVE　　03  REPLAY</text>
+</g>
+<text x="56" y="193" font-size="109" font-family="Helvetica Neue,Arial,sans-serif" font-weight="bold" letter-spacing="-6" fill="#fff8e8">Skydive <tspan fill="#ff7244">MCP</tspan></text>
+<path stroke="#8eb5ba" opacity=".6" d="M63 235H638"/>
+<g fill="#ff7244"><circle cx="64" cy="235" r="5"/><circle cx="223" cy="235" r="5"/><circle cx="420" cy="235" r="5"/></g>
+</g></svg>

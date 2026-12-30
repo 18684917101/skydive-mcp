@@ -1,0 +1,15 @@
+.venv/
+build/
+__pycache__/
+.ruff_cache/
+*.pyc
+.DS_Store
+.env
+.env.*
+*.log
+*.pem
+*.key
+*.frames
+observations/
+captures/
+TEST-REPORT.md
