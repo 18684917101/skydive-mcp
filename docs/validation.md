@@ -2,6 +2,14 @@
 
 以下记录对应 v0.5.0。开发机使用 macOS 26.5.1、Python 3.14.5 和 MCP Python SDK 1.30.0。自动测试以替身隔离真实桌面。
 
+## 登录与授权 · Sign-in coverage
+
+[两种登录方式](guide.zh-CN.md#登录与授权)都需要手动验证原生 Skydive。仓库的[注册测试](../tests/test_registration.py)在临时配置中检查添加、移除和同名冲突。[Codex 连接检查](../check_codex.py)枚举工具并调用无参数的 `skydive_status`，不向模型发送请求。即使检查通过，也无法证明 Skydive 已获授权、账号还有额度或特定中转站支持工具调用。
+
+The [two sign-in paths](sign-in.en.md) describe how to use an existing native session. Registration tests use temporary configuration files. The Codex check lists tools and queries local readiness without a model turn. These checks do not test live sign-in, automatic session sharing, account limits or gateway compatibility. Use the [manual verification steps](sign-in.en.md#verify-and-troubleshoot) to check your setup.
+
+## 本地检查
+
 | 本地检查 | 覆盖范围 |
 | --- | --- |
 | `make test` | 52 项测试，覆盖真实 stdio 传输、后台进程、文件锁、防重、取消、观察范围、缓存清理和异常接管。 |

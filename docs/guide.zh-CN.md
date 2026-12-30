@@ -1,6 +1,45 @@
 # Skydive 本地 MCP
 
-在 macOS 上按用户的工具偏好，把完整任务一次交给原生 Skydive。需要核对过程时，在提交时指定可观察的窗口。服务名为 `skydive`。本项目是本地非官方适配器，依赖原生界面和 macOS 辅助功能。注册后移动项目目录前请先注销。
+在 macOS 上把完整任务一次交给原生 Skydive。需要核对过程时，在提交时指定可观察的窗口。服务名为 `skydive`。本项目是本地非官方适配器，依赖原生界面和 macOS 辅助功能。
+
+[账号登录](#a-复用账号登录) · [API 或中转站](#b-保留-api-或中转站) · [验证与排查](#验证与排查) · [工具](#怎么用) · [安装与移除](#安装复查和移除) · [English](sign-in.en.md)
+
+## 登录与授权
+
+**Codex 调用模型，Skydive 操作桌面。** 选择下面一种方式，然后在同一台 Mac 上验证。这个 [stdio 服务](../server.py)通过[原生文字窗口](../SkydiveAX.swift)提交任务，没有自己的登录页，`codex mcp login skydive` 不适用。
+
+### A 复用账号登录
+
+1. **登录 Codex。** 已用 ChatGPT 账号登录就沿用。首次使用 Codex CLI 时运行 `codex login`，在浏览器完成登录。可在本机用 `codex login status` 确认 CLI 的登录方式。使用桌面端时，从头像菜单确认当前账号。详见 [Codex 登录说明](https://learn.chatgpt.com/docs/auth)。
+2. **检查桌面端。** 打开 Mac 上的 ChatGPT 应用，确认是同一账号，切到有 Skydive 权限的工作区。点侧栏底部头像旁的 **Skydive**。如果已经能用，直接[验证](#验证与排查)，无需给 MCP 再登录一次。
+3. 如果桌面端仍要求登录或确认授权，在官方界面自行完成。CLI 登录成功并不能保证桌面端已获授权。MCP 复用的是原生应用当前可用的会话，不会从 CLI 导入令牌。
+
+### B 保留 API 或中转站
+
+适合已经能用 API Key、兼容中转站或自定义模型服务商的 Codex 用户。例如，继续在终端用原来的 Codex CLI 发起任务，在 ChatGPT 桌面端用账号启用 Skydive。
+
+> **切换前先确认能否保留原连接。** CLI 与 Mac 桌面端默认读取同一份配置。如果登录桌面账号会替换现有 API 登录，请先不要切换。只有模型服务商连接和桌面账号能同时使用时才适用 B。本项目不隔离登录状态，也不保证任意中转站兼容。参见 [OpenAI 网关配置与验证](https://learn.chatgpt.com/docs/enterprise/connect-to-a-gateway)。
+
+1. **先确认 Codex 的模型来源。** 已配置的用户可直接发送一条普通消息，确认能收到回复。CLI 内用 `/status` 核对模型和服务商，桌面端可在 **Settings → Model Providers** 查看。首次接入请在 Codex 中按[官方 API Key 登录说明](https://learn.chatgpt.com/docs/auth)或服务商的网关说明完成配置。无需为 MCP 执行 `codex logout` 或覆盖原登录。
+2. **在官方桌面端单独授权。** 打开 ChatGPT 应用。若在登录页，选 **Continue**，在浏览器用有资格的 ChatGPT 账号登录。回到桌面端，选择对应工作区，再从侧栏底部打开 **Skydive**，按提示完成设置。账号授权在这里完成，API Key、中转站地址和余额都不能替代它。
+3. **回到原来的 Codex 客户端。** 重新确认模型、服务商和普通请求仍正常，再继续下面的验证。中转站和模型还需支持 Codex 的工具调用。Skydive 的用量按账号套餐计算，不能用中转站余额抵扣。
+
+### 验证与排查
+
+1. **验证原生 Skydive。** 按[官方 Mac 设置说明](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows)允许屏幕录制和「辅助功能」或「设备控制与数据访问」。如果还在语音模式，激活 Skydive 后按 ⌘D 切换到文字输入，可跳过麦克风。直接在 Skydive 发送「只用 Mac 计算器算 17 + 25，保留结果」。看到 **42** 后，等任务结束，留下可见、空闲、无草稿的文字窗口。
+2. **检查 MCP 连接。** 按 [README 安装](../README.md#安装)后打开新的 Codex 会话，用 `/mcp` 查找 `skydive`。让 Codex「只调用一次无参数的 `skydive_status`，不要提交任务」。正常情况下 `installed`、`trusted`、`unlocked`、`text_mode` 都为 `true`，`reserved=false`，空白窗口应为 `state=idle` 且 `draft=false`。这些字段只反映[本地状态](../engine.py)，不检查账号或额度。
+3. **验证桌面操作。** 在 Codex 发送[第一个任务](../README.md#第一个任务)。确认出现 `skydive_run` 调用，亲眼检查计算器结果从 **42** 变成 **703**。只看到模型答对算式或状态为 `ended`，都不能确认桌面任务成功。
+
+| 现象 | 下一步 |
+| --- | --- |
+| 侧栏没有 Skydive，或反复提示登录 | 如果同时安装了 ChatGPT 和 ChatGPT Classic，请打开 ChatGPT。检查 macOS 26+、账号、地区、套餐和工作区席位。更新并重启桌面端，先验证原生应用。 |
+| 只有 Codex 能对话，找不到工具 | 在注册时使用的 Codex 环境开新会话，按 [MCP 设置](https://learn.chatgpt.com/docs/extend/mcp)重启服务。检查客户端策略和模型是否支持工具调用。 |
+| `not_installed` 或 `invalid_signature` | 从官方桌面端完成设置或更新。适配器只认 `~/.codex/skydive/Skydive.app`，不要绕过签名检查。 |
+| `accessibility_required` 或 `locked` | 解锁 Mac，检查实际调用适配器的进程有无辅助功能权限。适配器另做截图或 OCR 才需要额外的录屏权限。 |
+| `closed`、`hidden`、`unknown` 或 `text_mode=false` | `closed` 时提交任务可尝试启动。其余情况先手动显示窗口、切到文字模式，保存好草稿后留空输入框，再查状态。这些值无法判断是否已登录。 |
+| `reserved=true`、`working` 或 `usage_paused` | 先查原任务。遇到用量暂停，到原生界面核对额度和费用。MCP 不会代点继续或购买积分。 |
+
+手动登录前先确认桌面操作和观察已停止。不要把密码、验证码、API Key、Cookie、令牌或认证文件放进 MCP 参数、聊天或问题报告。使用第三方模型时，工具返回的文字和图片可能随对话发给该服务商。参见[隐私与权限](../SECURITY.md)及[验证范围](validation.md)。
 
 ## 怎么用
 
@@ -8,7 +47,7 @@
 - 「异步用 Skydive 做这件事，先告诉我任务编号。」
 - 「查询刚才的 Skydive 任务。」或「停止刚才的 Skydive 任务。」
 
-在旧会话没有看到新工具时，打开新会话。若桌面端仍未加载，按 [OpenAI 的 MCP 配置说明](https://learn.chatgpt.com/docs/extend/mcp) 在 MCP 设置中重启服务。无需启动 Skydive 来注册或查询工具。
+无需启动 Skydive 来注册或查询工具。
 
 | 工具 | 参数及行为 |
 | --- | --- |
@@ -113,19 +152,25 @@ MCP 通过标准输入输出通信，不开网络端口，不配置系统自启�
 
 开发环境为 macOS 26.5.1、已完成设置的官方 Skydive、Xcode 命令行工具、uv、Python 3.12–3.14 和 Codex CLI。默认检查 `~/.codex/skydive/Skydive.app`。macOS 须允许实际调用进程使用辅助功能，测试时该权限已可用。不要授予来历不明的客户端控制桌面的能力。
 
-在本项目目录执行以下命令。
+在本项目目录按需运行下列命令。首次安装用 `make register`，它已包含 `make check`。[注册脚本](../register.py)只追加 `[mcp_servers.skydive]`，不更换模型服务商。若平时为 Codex 指定了 `CODEX_HOME`，请在同一环境注册。该变量决定写入哪份 `config.toml`，不会改变适配器查找 Skydive 的路径。
 
 ```sh
 make check                     # 编译、安装锁定依赖、跑离线测试和只读就绪检查
 make register                  # 注册到当前 Codex 用户配置，并用临时 Codex 会话查工具
 .venv/bin/python check_mcp.py  # 列出工具并查状态，不启动 Skydive
-.venv/bin/python check_codex.py
-.venv/bin/python tests/mac_observe.py  # 独立 AppKit 窗口、内联网页、Vision 和 MCP 回放
-.venv/bin/python tests/mac_capture.py  # 可选，显示隔离的模拟聊天窗口并测试截图回传，无真实外发
-make unregister                # 仅移除本项目写入的原始配置段
+.venv/bin/python check_codex.py  # 通过临时 Codex 会话复查工具和状态，不调用模型
 ```
 
-如果在 Codex 中手动改过本项目配置，请核对 `codex mcp get skydive` 后使用 `codex mcp remove skydive`。注销前先等待已有任务结束。无须更改 AGENTS.md。诊断工具 check_mcp.py 也可显式传入 --instruction 和 --request-id 测试，请勿在 shell 中传入敏感内容。单独运行 `.venv/bin/python tests/mac_fixture.py` 会短暂打开一个隔离的本地 AppKit 测试窗口，验证启动与退出，不连接原生 Skydive。
+以下可选测试会显示模拟窗口。
+
+```sh
+.venv/bin/python tests/mac_observe.py  # 独立 AppKit 窗口、内联网页、Vision 和 MCP 回放
+.venv/bin/python tests/mac_capture.py  # 可选，显示隔离的模拟聊天窗口并测试截图回传，无真实外发
+```
+
+移动或删除目录前，先等待已有任务结束，再运行 `make unregister` 移除 MCP 注册。这不会退出 Codex 或 ChatGPT 账号。如果在 Codex 中手动改过本项目配置，请核对 `codex mcp get skydive` 后使用 `codex mcp remove skydive`。无须更改 AGENTS.md。
+
+诊断工具 `check_mcp.py` 也可显式传入 `--instruction` 和 `--request-id` 测试，请勿在 shell 中传入敏感内容。单独运行 `.venv/bin/python tests/mac_fixture.py` 会短暂打开一个隔离的本地 AppKit 测试窗口，验证启动与退出，不连接原生 Skydive。
 
 **数据范围。** 任务编号、指令摘要、状态和时间等保存在 `~/Library/Application Support/SkydiveLocalMCP/`，仅当前用户可读。保留记录用于防重，同一 request_id 对同一任务只提交一次。删除记录后不再能识别旧请求。任务日志不写指令正文、图片或语音。启用观察或截图时按上文规则临时缓存文字与图片，返回图片可能进入客户端会话记录。Codex 和原生 Skydive 各自的历史记录及在线服务仍适用。
 
